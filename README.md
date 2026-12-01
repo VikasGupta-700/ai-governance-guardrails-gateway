@@ -1,5 +1,8 @@
 # 🛡️ AI Governance & Guardrails Gateway
 
+[![Hugging Face Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-prompt--injection--guardrails--classifier-FFD21E?style=flat-square)](https://huggingface.co/VikasGupta700/prompt-injection-guardrails-classifier)
+[![Hugging Face Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-prompt--injection--guardrails--eval-FFD21E?style=flat-square)](https://huggingface.co/datasets/VikasGupta700/prompt-injection-guardrails-eval)
+
 An enterprise-grade, low-latency **AI Governance, Risk & Guardrails Gateway** for LLM, RAG, and Agentic AI platforms. Implements **EU AI Act risk-tiering**, **ISO/IEC 42001 (AIMS) hash-chained audit logging**, **DPDPA/GDPR PII & secret redaction**, and **TF-IDF + Logistic Regression prompt-injection screening** in pure Python/NumPy + FastAPI.
 
 > **Defense in depth:** Designed as a pre-inference policy enforcement layer in front of enterprise LLM gateways (AWS Bedrock, Azure OpenAI, GCP Vertex AI) — not a replacement for downstream model safety or network isolation.
