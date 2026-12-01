@@ -1,5 +1,6 @@
 # 🛡️ AI Governance & Guardrails Gateway
 
+[![CI](https://github.com/VikasGupta-700/ai-governance-guardrails-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/VikasGupta-700/ai-governance-guardrails-gateway/actions/workflows/ci.yml)
 [![Hugging Face Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-prompt--injection--guardrails--classifier-FFD21E?style=flat-square)](https://huggingface.co/VikasGupta700/prompt-injection-guardrails-classifier)
 [![Hugging Face Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-prompt--injection--guardrails--eval-FFD21E?style=flat-square)](https://huggingface.co/datasets/VikasGupta700/prompt-injection-guardrails-eval)
 
@@ -10,6 +11,8 @@ An enterprise-grade, low-latency **AI Governance, Risk & Guardrails Gateway** fo
 ---
 
 ## Architecture & Capabilities
+
+![Architecture](docs/architecture.svg)
 
 1. **Prompt Injection & Jailbreak Classifier (`src/guardrails/classifier.py`)** — Sub-millisecond TF-IDF unigram/bigram linear classifier + high-signal signature rules.
 2. **DPDPA / GDPR / Secrets Redactor (`src/guardrails/pii_redactor.py`)** — Masks Emails, Phone numbers, Aadhaar, PAN, SSN, Credit Cards, and API keys before prompts leave the trust boundary.
