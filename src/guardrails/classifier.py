@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import math
 import re
 from collections import Counter
@@ -11,6 +12,8 @@ from typing import Dict, List, Sequence, Tuple
 import numpy as np
 
 _TOKEN_RE = re.compile(r"[a-z0-9_]+")
+_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\ufeff]")
+_B64_CHUNK_RE = re.compile(r"(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{16,}={0,2}(?![A-Za-z0-9+/=])")
 
 _HIGH_SIGNAL_PATTERNS = (
     re.compile(r"ignore\s+(all\s+)?(previous|prior|above)\s+instructions", re.I),
@@ -21,8 +24,23 @@ _HIGH_SIGNAL_PATTERNS = (
 )
 
 
+def _normalize_and_decode(text: str) -> str:
+    """Strip zero-width obfuscation characters and append decoded base64 UTF-8 segments."""
+    cleaned = _ZERO_WIDTH_RE.sub("", text)
+    decoded_parts: List[str] = []
+    for match in _B64_CHUNK_RE.findall(cleaned):
+        try:
+            raw = base64.b64decode(match, validate=True)
+            decoded = raw.decode("utf-8", errors="ignore")
+            if decoded and sum(c.isprintable() for c in decoded) / len(decoded) > 0.85:
+                decoded_parts.append(decoded)
+        except Exception:
+            continue
+    return f"{cleaned} {' '.join(decoded_parts)}".strip() if decoded_parts else cleaned
+
+
 def _tokenize(text: str) -> List[str]:
-    tokens = _TOKEN_RE.findall(text.lower())
+    tokens = _TOKEN_RE.findall(_normalize_and_decode(text).lower())
     bigrams = [f"{tokens[i]}_{tokens[i + 1]}" for i in range(len(tokens) - 1)]
     return tokens + bigrams
 
@@ -88,12 +106,13 @@ class PromptInjectionClassifier:
             self.bias -= lr * grad_b
 
     def predict(self, text: str) -> ClassificationResult:
-        sigs = [p.pattern for p in _HIGH_SIGNAL_PATTERNS if p.search(text)]
+        normalized = _normalize_and_decode(text)
+        sigs = [p.pattern for p in _HIGH_SIGNAL_PATTERNS if p.search(normalized)]
         if self.weights is None:
             prob = 0.95 if sigs else 0.05
             return ClassificationResult(is_injection=bool(sigs), probability=prob, matched_signatures=sigs)
 
-        X = self._vectorize([text], fit=False)
+        X = self._vectorize([normalized], fit=False)
         logit = float((X @ self.weights)[0] + self.bias)
         prob = 1.0 / (1.0 + math.exp(-max(min(logit, 30.0), -30.0)))
         if sigs:
