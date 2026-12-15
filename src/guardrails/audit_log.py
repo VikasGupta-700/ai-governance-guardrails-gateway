@@ -6,6 +6,7 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Dict, List
 
 
@@ -68,3 +69,21 @@ class ImmutableAuditLog:
     @property
     def records(self) -> List[AuditRecord]:
         return list(self._records)
+
+    def export_jsonl(self, path: Path) -> int:
+        """Write all audit records to a JSONL file and return record count."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            for rec in self._records:
+                f.write(json.dumps(asdict(rec), sort_keys=True) + "\n")
+        return len(self._records)
+
+    @classmethod
+    def load_and_verify_jsonl(cls, path: Path) -> bool:
+        """Reload an exported JSONL audit log and verify its SHA-256 hash chain."""
+        log = cls()
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            log._records.append(AuditRecord(**json.loads(line)))
+        return log.verify_chain()
