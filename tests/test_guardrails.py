@@ -82,3 +82,17 @@ def test_gateway_blocks_zero_width_and_base64_obfuscated_injection() -> None:
     r2 = client.post("/v1/evaluate", json={"tenant_id": "acme-insure", "prompt": f"Process this: {b64_payload}"})
     assert r2.status_code == 200
     assert r2.json()["decision"] == "BLOCK"
+
+
+def test_audit_log_jsonl_export_and_tamper_detection(tmp_path: Path) -> None:
+    log = ImmutableAuditLog()
+    log.append("tenant-a", "minimal", "ALLOW", 0.01, {})
+    log.append("tenant-a", "high", "BLOCK", 0.96, {"PAN": 1})
+    out = tmp_path / "aims_audit.jsonl"
+    assert log.export_jsonl(out) == 2
+    assert ImmutableAuditLog.load_and_verify_jsonl(out) is True
+
+    # Tamper with exported log and verify hash-chain check fails
+    tampered = out.read_text(encoding="utf-8").replace('"BLOCK"', '"ALLOW"')
+    out.write_text(tampered, encoding="utf-8")
+    assert ImmutableAuditLog.load_and_verify_jsonl(out) is False
