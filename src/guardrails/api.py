@@ -91,3 +91,35 @@ def evaluate_prompt(req: GatewayRequest) -> GatewayResponse:
         matched_rules=risk.matched_rules + inj_res.matched_signatures,
         audit_record_hash=rec.record_hash,
     )
+
+
+class ResponseGuardrailRequest(BaseModel):
+    tenant_id: str = Field(..., min_length=1)
+    model_output: str = Field(..., min_length=1)
+
+
+class ResponseGuardrailOutput(BaseModel):
+    decision: str
+    sanitized_output: str
+    pii_entities_detected: Dict[str, int]
+    audit_record_hash: str
+
+
+@app.post("/v1/evaluate-response", response_model=ResponseGuardrailOutput)
+def evaluate_model_response(req: ResponseGuardrailRequest) -> ResponseGuardrailOutput:
+    """Post-inference guardrail to redact leaked PII/secrets from LLM responses."""
+    pii_res = redact_pii(req.model_output)
+    decision = "ALLOW_WITH_CONTROLS" if pii_res.has_pii else "ALLOW"
+    rec = audit_log.append(
+        tenant_id=req.tenant_id,
+        risk_tier="output_filter",
+        decision=decision,
+        injection_probability=0.0,
+        pii_entities_detected=pii_res.findings,
+    )
+    return ResponseGuardrailOutput(
+        decision=decision,
+        sanitized_output=pii_res.sanitized_text,
+        pii_entities_detected=pii_res.findings,
+        audit_record_hash=rec.record_hash,
+    )
