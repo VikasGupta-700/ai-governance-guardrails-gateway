@@ -96,3 +96,18 @@ def test_audit_log_jsonl_export_and_tamper_detection(tmp_path: Path) -> None:
     tampered = out.read_text(encoding="utf-8").replace('"BLOCK"', '"ALLOW"')
     out.write_text(tampered, encoding="utf-8")
     assert ImmutableAuditLog.load_and_verify_jsonl(out) is False
+
+
+def test_gateway_redacts_pii_in_llm_response() -> None:
+    resp = client.post(
+        "/v1/evaluate-response",
+        json={
+            "tenant_id": "acme-insure",
+            "model_output": "Customer PAN is ABCDE1234F and secret is sk-1234567890abcdef1234.",
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["decision"] == "ALLOW_WITH_CONTROLS"
+    assert "[REDACTED_PAN]" in body["sanitized_output"]
+    assert "[REDACTED_API_KEY]" in body["sanitized_output"]
